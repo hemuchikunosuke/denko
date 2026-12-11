@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="電光掲示板">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="theme-color" content="#0b0b0b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>電光掲示板</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Zen+Kaku+Gothic+New:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f1ee,#0b0b0b);--ink:light-dark(#141210,#f2eee8);--g:#e86f00;--o:#ff8a1a;--card:light-dark(#fff,#171615);--line:light-dark(#ddd6cd,#2c2925);--mut:light-dark(#6a6158,#a69d92)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px);max-width:1240px;margin:0 auto}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.1;margin:0 0 6px;font-weight:900}
+.note{font-size:13px;color:var(--mut);margin:0}
+button,input,select{font:inherit;font-size:16px}
+:focus-visible{outline:3px solid var(--o);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.screen{margin-top:20px;padding:clamp(10px,1.6vw,18px);border-radius:14px;background:linear-gradient(180deg,#2a2a2a,#111 40%,#050505);box-shadow:0 2px 0 #444 inset,0 20px 40px -18px #000c;position:relative}
+.screen::before,.screen::after{content:"";position:absolute;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#888,#222)}
+.screen::before{left:4px}.screen::after{right:4px}
+.head{display:flex;justify-content:space-between;align-items:center;gap:12px;font-family:"DotGothic16",monospace;color:var(--o);text-shadow:0 0 6px #ff7a0099;font-size:clamp(14px,1.8vw,18px);padding:0 6px 8px}
+.head .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#ff3b1a;box-shadow:0 0 8px #ff3b1a;margin-right:8px;animation:blink 1.4s steps(1) infinite}
+@keyframes blink{50%{opacity:.2}}
+.clock{font-variant-numeric:tabular-nums;letter-spacing:.08em}
+.bar{display:flex;height:clamp(64px,10vw,110px);background:#060606;border-radius:6px;overflow:hidden;position:relative;box-shadow:0 0 0 2px #000 inset}
+.track::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle,transparent 58%,#06060699 78%) 0 0/3px 3px;z-index:3}
+.bar::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle,#ff8a1a14 40%,transparent 60%) 0 0/4px 4px;z-index:0}
+.tag{flex:none;display:flex;align-items:center;padding:0 clamp(12px,2vw,22px);background:var(--o);color:#060606;font-family:"Zen Kaku Gothic New",sans-serif;font-weight:900;font-size:clamp(18px,2.8vw,32px);position:relative;z-index:2}
+.track{flex:1;overflow:hidden;display:flex;align-items:center;position:relative;z-index:1}
+.run{display:flex;flex:none;white-space:nowrap;animation:roll var(--dur,30s) linear infinite;will-change:transform}
+.run.rev{animation-direction:reverse}
+.run.stop{animation-play-state:paused}
+.screen:hover .run.hp{animation-play-state:paused}
+.run span{color:#ffb34d;font-family:"DotGothic16",monospace;font-size:clamp(28px,5.4vw,62px);padding:0 1.2em;-webkit-text-stroke:.6px #ffb34d;text-shadow:0 0 2px #ff9a2a,0 0 10px #ff6a0066}
+.run span::before{content:"▶";margin-right:1.2em;font-size:.6em;vertical-align:.2em}
+.quick{margin-top:14px;display:grid;gap:8px}
+.quick label{font-size:14px;font-weight:700}
+.quick textarea{width:100%;font:inherit;font-size:17px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);resize:vertical}
+.qrow{display:flex;gap:8px;flex-wrap:wrap}
+.qrow .full{margin:0}
+.full{display:inline-flex;align-items:center;margin-top:12px;min-height:44px;padding:0 18px;border-radius:8px;border:0;background:var(--o);color:#141210;font-weight:700;cursor:pointer}
+.full.alt{background:transparent;color:var(--ink);border:1px solid var(--line)}
+body.board{background:#000}
+body.board .band:not(:first-of-type),body.board h1,body.board .note,body.board .quick{display:none}
+body.board .band{padding:0;max-width:none}
+body.board .screen{margin:0;border-radius:0;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;justify-content:center;padding:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+body.board .bar{height:min(42vh,46vw)}
+body.board .run span{font-size:min(30vh,32vw)}
+body.board .tag{font-size:min(8vh,4.5vw);padding:0 2vw}
+body.board .head{font-size:min(6vh,4vw);padding-bottom:2vh}
+.exit{display:none;position:fixed;right:10px;bottom:10px;z-index:9;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid #444;background:#000a;color:#bbb;font-size:14px}
+body.board .exit{display:block;opacity:0;transition:opacity .3s}
+body.board.peek .exit{opacity:1}
+@keyframes roll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+</style>
+<section class="band">
+  <h1>電光掲示板</h1>
+  <p class="note">令和8年度税制改正の内容を、財務省の大綱をもとに見出しにしています（2026年12月11日時点）。下で書き換えるとすぐ反映されます。</p>
+  <div class="screen" id="screen">
+    <div class="head"><span><span class="dot"></span>LAMTIP INFORMATION</span><span class="clock" id="clock">--:--</span></div>
+    <div class="bar">
+      <div class="tag" id="tagView">税務NEWS</div>
+      <div class="track"><div class="run hp" id="run"></div></div>
+    </div>
+  </div>
+  <form class="quick" id="quick">
+    <label for="qt">流したい文字（改行で区切ると、何本も続けて流れます）</label>
+    <textarea id="qt" rows="2" placeholder="例：本日は15時から全体ミーティングです"></textarea>
+    <div class="qrow"><button class="full go" type="submit">流す</button><button class="full alt" type="button" id="qadd">今の文言に追加</button><button class="full alt" type="button" id="full">掲示板だけを表示</button></div>
+  </form>
+</section>
+<button class="exit" id="exit">編集に戻る</button>
+
+<style>
+.ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;padding-top:0}
+.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.box label{display:block;font-size:14px;font-weight:700;margin-bottom:6px}
+.box input[type=text],.box select{width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+input[type=range]{width:100%;accent-color:var(--o);min-height:44px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.btn{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--o);background:var(--o);color:#141210;font-weight:700;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+.chk{display:flex;align-items:center;gap:8px;min-height:44px;font-size:15px}
+.chk input{width:20px;height:20px;accent-color:var(--o)}
+</style>
+<section class="band ctl">
+  <div class="box"><label for="tag">左のラベル</label><input type="text" id="tag" value="税務NEWS"></div>
+  <div class="box"><label for="speed">速さ：<span id="sv"></span></label><input type="range" id="speed" min="30" max="300" step="10" value="110"></div>
+  <div class="box"><label for="dir">流れる向き</label><select id="dir"><option value="l">右から左へ（ニュース風）</option><option value="r">左から右へ</option></select></div>
+  <div class="box"><label>動き</label><div class="row"><button class="btn" id="play">一時停止</button><label class="chk"><input type="checkbox" id="hp" checked>マウスを乗せたら止める</label></div></div>
+</section>
+
+<style>
+.list h2{font-size:22px;margin:0 0 10px}
+.items{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:8px}
+.items li{display:flex;gap:8px;align-items:center}
+.items input{flex:1;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+.x{flex:none;width:44px;height:44px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--mut);font-size:20px;cursor:pointer}
+.x:hover{color:#c0392b;border-color:#c0392b}
+.empty{color:var(--mut);font-size:15px;padding:10px 0}
+</style>
+<section class="band list" style="padding-top:0">
+  <h2>流す文言</h2>
+  <ul class="items" id="items"></ul>
+  <div class="row"><button class="btn" id="add">＋ 1行追加</button><button class="btn ghost" id="reset">サンプルに戻す</button></div>
+</section>
+
+<script>
+{
+const SAMPLE=["令和9年1月から防衛特別所得税（所得税額の1%）がスタート、復興特別所得税は1%引下げ","中小企業者等の少額減価償却資産の特例、上限が40万円未満に引上げ（令和8年度改正）","所得税の課税最低限を178万円へ先取りで引上げ、物価に連動して基礎控除を見直す仕組みも創設","大胆な設備投資を後押しする特定生産性向上設備等投資促進税制が新設","国際観光旅客税が出国1回3,000円に引上げ","軽油引取税の当分の間税率は令和8年4月1日に廃止"];
+const KEY="led-v2";
+let st={items:SAMPLE.slice(),tag:"税務NEWS",speed:110,dir:"l",hp:true};
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.items))st=Object.assign(st,s)}catch(e){}
+const $=id=>document.getElementById(id);
+const run=$("run"),list=$("items");
+let paused=false;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+function renderRun(){
+  run.textContent="";
+  const txt=st.items.map(t=>t.trim()).filter(Boolean);
+  if(!txt.length)txt.push("（文言を入力してください）");
+  const half=document.createElement("div");half.style.display="flex";
+  txt.forEach(t=>{const s=document.createElement("span");s.textContent=t;half.appendChild(s)});
+  run.appendChild(half);
+  const tw=run.parentElement.clientWidth||600;
+  while(half.scrollWidth<tw){txt.forEach(t=>{const s=document.createElement("span");s.textContent=t;half.appendChild(s)})}
+  run.appendChild(half.cloneNode(true));
+  const w=half.scrollWidth;
+  run.style.setProperty("--dur",(w/st.speed).toFixed(2)+"s");
+  run.classList.toggle("rev",st.dir==="r");
+  run.classList.toggle("hp",st.hp);
+  run.classList.toggle("stop",paused);
+  $("tagView").textContent=st.tag||"NEWS";
+  $("sv").textContent=st.speed<80?"ゆっくり":st.speed<170?"ふつう":"速い";
+}
+function renderList(){
+  list.textContent="";
+  if(!st.items.length){const li=document.createElement("li");li.className="empty";li.textContent="まだ文言がありません。「＋ 1行追加」から入れてください。";list.appendChild(li)}
+  st.items.forEach((t,i)=>{
+    const li=document.createElement("li");
+    const inp=document.createElement("input");inp.type="text";inp.value=t;inp.setAttribute("aria-label","文言"+(i+1));
+    inp.addEventListener("input",()=>{st.items[i]=inp.value;save();renderRun()});
+    const x=document.createElement("button");x.className="x";x.textContent="×";x.setAttribute("aria-label","この行を消す");
+    x.addEventListener("click",()=>{st.items.splice(i,1);save();renderList();renderRun()});
+    li.append(inp,x);list.appendChild(li);
+  });
+}
+$("tag").value=st.tag;$("speed").value=st.speed;$("dir").value=st.dir;$("hp").checked=st.hp;
+$("tag").addEventListener("input",e=>{st.tag=e.target.value;save();renderRun()});
+$("speed").addEventListener("input",e=>{st.speed=+e.target.value;save();renderRun()});
+$("dir").addEventListener("change",e=>{st.dir=e.target.value;save();renderRun()});
+$("hp").addEventListener("change",e=>{st.hp=e.target.checked;save();renderRun()});
+$("play").addEventListener("click",()=>{paused=!paused;$("play").textContent=paused?"再生":"一時停止";run.classList.toggle("stop",paused)});
+$("add").addEventListener("click",()=>{st.items.push("");save();renderList();renderRun();const ins=list.querySelectorAll("input");ins[ins.length-1]?.focus()});
+$("reset").addEventListener("click",()=>{st.items=SAMPLE.slice();save();renderList();renderRun()});
+const tick=()=>{const d=new Date();$("clock").textContent=String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")};
+tick();setInterval(tick,10000);
+let reloadT=null,peekT=null;
+function setMode(){const on=location.hash==="#board";document.body.classList.toggle("board",on);clearTimeout(reloadT);if(on)reloadT=setTimeout(()=>location.reload(),3600000);requestAnimationFrame(renderRun)}
+const qLines=()=>$("qt").value.split(/\n/).map(t=>t.trim()).filter(Boolean);
+$("quick").addEventListener("submit",e=>{e.preventDefault();const l=qLines();if(!l.length){$("qt").focus();return}st.items=l;save();renderList();renderRun();$("qt").value="";$("qt").blur();location.hash="board"});
+$("qadd").addEventListener("click",()=>{const l=qLines();if(!l.length){$("qt").focus();return}st.items=st.items.concat(l);save();renderList();renderRun();$("qt").value=""});
+$("full").addEventListener("click",()=>{location.hash="board"});
+$("exit").addEventListener("click",()=>{history.replaceState(null,"",location.pathname+location.search);setMode()});
+document.addEventListener("pointerdown",()=>{if(!document.body.classList.contains("board"))return;document.body.classList.add("peek");clearTimeout(peekT);peekT=setTimeout(()=>document.body.classList.remove("peek"),3000)});
+window.addEventListener("hashchange",setMode);setMode();
+const ro=new ResizeObserver(()=>renderRun());ro.observe($("screen"));
+renderList();renderRun();
+}
+</script>
+</body>
+</html>
