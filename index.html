@@ -49,6 +49,7 @@ button,input,select{font:inherit;font-size:16px}
 .track{flex:1;overflow:hidden;display:flex;align-items:center;position:relative;z-index:1}
 .run{display:flex;flex:none;white-space:nowrap;animation:roll var(--dur,30s) linear infinite;will-change:transform}
 .run.rev{animation-direction:reverse}
+.run.solo{animation:none}
 .run.stop{animation-play-state:paused}
 .screen:hover .run.hp{animation-play-state:paused}
 .run span{color:#ffb34d;font-family:"DotGothic16",monospace;font-size:clamp(28px,5.4vw,62px);padding:0 1.2em;-webkit-text-stroke:.6px #ffb34d;text-shadow:0 0 2px #ff9a2a,0 0 10px #ff6a0066}
@@ -87,7 +88,7 @@ body.board.peek .exit{opacity:1}
   <form class="quick" id="quick">
     <label for="qt">流したい文字（改行で区切ると、何本も続けて流れます）</label>
     <textarea id="qt" rows="2" placeholder="例：本日は15時から全体ミーティングです"></textarea>
-    <div class="qrow"><button class="full go" type="submit">流す</button><button class="full alt" type="button" id="qadd">今の文言に追加</button><button class="full alt" type="button" id="full">掲示板だけを表示</button></div>
+    <div class="qrow"><button class="full go" type="submit">流す</button><button class="full alt" type="button" id="qadd">今の文言に追加</button><button class="full alt" type="button" id="voice" aria-pressed="false">読み上げる</button><button class="full alt" type="button" id="full">掲示板だけを表示</button></div>
   </form>
 </section>
 <button class="exit" id="exit">編集に戻る</button>
@@ -136,8 +137,10 @@ try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.items)){
 const $=id=>document.getElementById(id);
 const run=$("run"),list=$("items");
 let paused=false;
+let voiceOn=false,vi=0,vAnim=null,vTimer=null,jaVoice=null;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
 function renderRun(){
+  if(voiceOn){$("tagView").textContent=st.tag||"NEWS";return}
   run.textContent="";
   const txt=st.items.map(t=>t.trim()).filter(Boolean);
   if(!txt.length)txt.push("（文言を入力してください）");
@@ -172,13 +175,14 @@ $("tag").addEventListener("input",e=>{st.tag=e.target.value;save();renderRun()})
 $("speed").addEventListener("input",e=>{st.speed=+e.target.value;save();renderRun()});
 $("dir").addEventListener("change",e=>{st.dir=e.target.value;save();renderRun()});
 $("hp").addEventListener("change",e=>{st.hp=e.target.checked;save();renderRun()});
-$("play").addEventListener("click",()=>{paused=!paused;$("play").textContent=paused?"再生":"一時停止";run.classList.toggle("stop",paused)});
+$("play").addEventListener("click",()=>{paused=!paused;$("play").textContent=paused?"再生":"一時停止";run.classList.toggle("stop",paused);
+  if(voiceOn&&window.speechSynthesis){if(paused){speechSynthesis.pause();vAnim&&vAnim.pause()}else{speechSynthesis.resume();vAnim&&vAnim.play()}}});
 $("add").addEventListener("click",()=>{st.items.push("");save();renderList();renderRun();const ins=list.querySelectorAll("input");ins[ins.length-1]?.focus()});
 $("reset").addEventListener("click",()=>{st.items=SAMPLE.slice();save();renderList();renderRun()});
 const tick=()=>{const d=new Date();$("clock").textContent=String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")};
 tick();setInterval(tick,10000);
 let reloadT=null,peekT=null;
-function setMode(){const on=location.hash==="#board";document.body.classList.toggle("board",on);clearTimeout(reloadT);if(on)reloadT=setTimeout(()=>location.reload(),3600000);requestAnimationFrame(renderRun)}
+function setMode(){const on=location.hash==="#board";document.body.classList.toggle("board",on);clearTimeout(reloadT);if(on)reloadT=setTimeout(function rl(){if(voiceOn){reloadT=setTimeout(rl,3600000)}else location.reload()},3600000);requestAnimationFrame(renderRun)}
 const qLines=()=>$("qt").value.split(/\n/).map(t=>t.trim()).filter(Boolean);
 $("quick").addEventListener("submit",e=>{e.preventDefault();const l=qLines();if(!l.length){$("qt").focus();return}st.items=l;save();renderList();renderRun();$("qt").value="";$("qt").blur();location.hash="board"});
 $("qadd").addEventListener("click",()=>{const l=qLines();if(!l.length){$("qt").focus();return}st.items=st.items.concat(l);save();renderList();renderRun();$("qt").value=""});
@@ -208,6 +212,36 @@ async function pull(){
 }
 pull();setInterval(pull,300000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)pull()});
+// --- 読み上げ（1本ずつ流しながら声で読む） ---
+const synth=window.speechSynthesis;
+function pickVoice(){if(!synth)return;const v=synth.getVoices().filter(x=>/^ja/i.test(x.lang));jaVoice=v.find(x=>/Kyoko|O-ren|Google/.test(x.name))||v[0]||null}
+if(synth){pickVoice();synth.onvoiceschanged=pickVoice}
+function lines(){const t=st.items.map(x=>String(x).trim()).filter(Boolean);return t.length?t:["（文言を入力してください）"]}
+function playOne(){
+  if(!voiceOn)return;
+  const txt=lines(),t=txt[vi%txt.length];vi++;
+  run.classList.add("solo");run.classList.remove("rev");run.textContent="";
+  const sp=document.createElement("span");sp.textContent=t;run.appendChild(sp);
+  const tw=run.parentElement.clientWidth,w=sp.offsetWidth,dur=(tw+w)/st.speed*1000;
+  let a=false,b=false;const next=()=>{if(a&&b&&voiceOn){clearTimeout(vTimer);vTimer=setTimeout(playOne,700)}};
+  vAnim=run.animate([{transform:"translateX("+tw+"px)"},{transform:"translateX("+(-w)+"px)"}],{duration:dur,easing:"linear"});
+  vAnim.onfinish=()=>{a=true;next()};
+  if(paused)vAnim.pause();
+  if(synth){
+    const u=new SpeechSynthesisUtterance(t);u.lang="ja-JP";if(jaVoice)u.voice=jaVoice;u.rate=1;
+    let done=false;const fin=()=>{if(done)return;done=true;b=true;next()};
+    u.onend=fin;u.onerror=fin;synth.cancel();synth.speak(u);
+    setTimeout(fin,Math.max(dur,t.length*260)+4000);
+  }else b=true;
+}
+function setVoice(on){
+  voiceOn=on;const btn=$("voice");btn.textContent=on?"読み上げを止める":"読み上げる";btn.setAttribute("aria-pressed",on);
+  clearTimeout(vTimer);vAnim&&vAnim.cancel();vAnim=null;
+  if(on){if(!synth){syncNote("この端末は読み上げに対応していません")}vi=0;playOne()}
+  else{synth&&synth.cancel();run.classList.remove("solo");renderRun()}
+}
+function syncNote(m){const n=document.querySelector(".note");if(n)n.textContent=m}
+$("voice").addEventListener("click",()=>setVoice(!voiceOn));
 const ro=new ResizeObserver(()=>renderRun());ro.observe($("screen"));
 renderList();renderRun();
 }
