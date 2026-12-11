@@ -11,9 +11,15 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
 <title>電光掲示板</title>
+<meta name="claude:search" content="黒地にオレンジの光る文字が横に流れる電光掲示板（LEDサイン・マーキー）のページ。流す文言を自由に書き換え、速さ・向き・停止を調整でき、掲示板だけを画面いっぱいに出す表示モードもある。駅や店頭のドット表示のような見た目で、受付モニターやサイネージに使える。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Zen+Kaku+Gothic+New:wght@400;700;900&display=swap" rel="stylesheet">
 <style>
+/* VOICE: 店頭や駅にある、少し懐かしい電光掲示板
+   IDEA: 黒い筐体に並ぶオレンジのLEDドット
+   PICTURE: 画面上部の大きな掲示板。その下で文言を編集
+   COLOUR and TYPE: 黒とオレンジ #ff8a1a。表示はDotGothic16、操作はZen Kaku Gothic New
+   LAYOUT: 掲示板 → 操作 → 文言リスト の一列 */
 :root{color-scheme:light dark;--bg:light-dark(#f3f1ee,#0b0b0b);--ink:light-dark(#141210,#f2eee8);--g:#e86f00;--o:#ff8a1a;--card:light-dark(#fff,#171615);--line:light-dark(#ddd6cd,#2c2925);--mut:light-dark(#6a6158,#a69d92)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -69,7 +75,8 @@ body.board.peek .exit{opacity:1}
 </style>
 <section class="band">
   <h1>電光掲示板</h1>
-  <p class="note">令和8年度税制改正の内容を、財務省の大綱をもとに見出しにしています（2026年12月11日時点）。下で書き換えるとすぐ反映されます。</p>
+  <p class="note" id="sync" style="margin-top:4px"></p>
+  <p class="note">「税のしるべ」2026年12月7日号の記事をもとにした見出しです。下の欄に打てば自分の文字も流せます。</p>
   <div class="screen" id="screen">
     <div class="head"><span><span class="dot"></span>LAMTIP INFORMATION</span><span class="clock" id="clock">--:--</span></div>
     <div class="bar">
@@ -121,10 +128,11 @@ input[type=range]{width:100%;accent-color:var(--o);min-height:44px}
 
 <script>
 {
-const SAMPLE=["令和9年1月から防衛特別所得税（所得税額の1%）がスタート、復興特別所得税は1%引下げ","中小企業者等の少額減価償却資産の特例、上限が40万円未満に引上げ（令和8年度改正）","所得税の課税最低限を178万円へ先取りで引上げ、物価に連動して基礎控除を見直す仕組みも創設","大胆な設備投資を後押しする特定生産性向上設備等投資促進税制が新設","国際観光旅客税が出国1回3,000円に引上げ","軽油引取税の当分の間税率は令和8年4月1日に廃止"];
-const KEY="led-v2";
+const SAMPLE=["自民税調が令和9年度改正の○×審議。非上場株式の評価見直しは白地から総合的に検討", "事業承継税制の特例（来年末期限）は、見直したうえで5年延長の方向", "結婚・子育て資金の一括贈与の非課税措置は廃止の方向", "賃上げ促進税制の中小企業向けは延長・拡充を検討。交際費の飲食費基準の引上げは見送り", "家事支援サービス・ベビーシッターの利用に税額控除を検討", "令和7事務年度の法人税調査：実地調査は4万9千件に減少、追徴税額は3714億円で過去最高を更新", "デジタルシームレス保存なら重加算税の加重を除外。令和9年1月以後に申告期限が来る国税から（届出が必要）", "税理士試験の見直し案：会計科目に1つ合格すれば税法科目も受験可能に", "国税庁が質疑応答事例を更新、9事例を追加", "財務省と国税庁のメールマガジン配信が終了", "寝屋川市の空き家流通促進税に総務省が同意、全国初の取組み", "裁決：早期退職の特別加算金は「短期退職手当等」に該当"];
+const KEY="led-v3";
 let st={items:SAMPLE.slice(),tag:"税務NEWS",speed:110,dir:"l",hp:true};
-try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.items))st=Object.assign(st,s)}catch(e){}
+const SRC=SAMPLE.join("|");st.src=SRC;
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.items)){if(s.src!==SRC){delete s.items}Object.assign(st,s);st.src=SRC}}catch(e){}
 const $=id=>document.getElementById(id);
 const run=$("run"),list=$("items");
 let paused=false;
@@ -178,6 +186,28 @@ $("full").addEventListener("click",()=>{location.hash="board"});
 $("exit").addEventListener("click",()=>{history.replaceState(null,"",location.pathname+location.search);setMode()});
 document.addEventListener("pointerdown",()=>{if(!document.body.classList.contains("board"))return;document.body.classList.add("peek");clearTimeout(peekT);peekT=setTimeout(()=>document.body.classList.remove("peek"),3000)});
 window.addEventListener("hashchange",setMode);setMode();
+// --- スプレッドシート同期 ---
+const API=""; // Apps Script のウェブアプリURLをここに貼る
+const syncEl=$("sync");
+async function pull(){
+  if(!API)return;
+  try{
+    const r=await fetch(API+(API.includes("?")?"&":"?")+"t="+Date.now(),{cache:"no-store"});
+    const d=await r.json();
+    if(!d||!Array.isArray(d.items))throw 0;
+    const h=JSON.stringify(d);
+    if(h!==st.sheet&&d.items.length){
+      st.items=d.items.map(String);
+      if(d.tag)st.tag=String(d.tag);
+      if(d.speed>=30&&d.speed<=300)st.speed=+d.speed;
+      st.sheet=h;$("tag").value=st.tag;$("speed").value=st.speed;
+      save();renderList();renderRun();
+    }
+    const t=new Date();syncEl.textContent="スプレッドシートと同期しました（"+String(t.getHours()).padStart(2,"0")+":"+String(t.getMinutes()).padStart(2,"0")+"）";
+  }catch(e){syncEl.textContent="スプレッドシートに接続できませんでした。前回の内容で流しています";}
+}
+pull();setInterval(pull,300000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)pull()});
 const ro=new ResizeObserver(()=>renderRun());ro.observe($("screen"));
 renderList();renderRun();
 }
