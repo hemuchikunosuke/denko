@@ -12,7 +12,8 @@ function doGet() {
   var out = {
     items: items,
     tag: String(conf['ラベル'] || ''),
-    speed: Number(conf['速さ（30〜300）']) || 0
+    speed: Number(conf['速さ（30〜300）']) || 0,
+    theme: String(conf['色のモード'] || '')
   };
   return ContentService.createTextOutput(JSON.stringify(out))
     .setMimeType(ContentService.MimeType.JSON);

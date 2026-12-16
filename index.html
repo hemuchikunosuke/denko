@@ -35,24 +35,27 @@ button,input,select{font:inherit;font-size:16px}
 <body>
 
 <style>
-.screen{margin-top:20px;padding:clamp(10px,1.6vw,18px);border-radius:14px;background:linear-gradient(180deg,#2a2a2a,#111 40%,#050505);box-shadow:0 2px 0 #444 inset,0 20px 40px -18px #000c;position:relative}
+.screen{--h1:#2a2a2a;--h2:#111;--h3:#050505;--panel:#060606;--led:#ffb34d;--glow1:#ff9a2a;--glow2:#ff6a0066;--hi:#ff8a1a;--tagbg:#ff8a1a;--tagink:#060606;--lamp:#ff3b1a}
+body.t-navy .screen{--h1:#1b2c4d;--h2:#0d1a33;--h3:#060e1f;--panel:#071029;--led:#f4f7ff;--glow1:#cfe0ff;--glow2:#6f9bff55;--hi:#dfe9ff;--tagbg:#f4f7ff;--tagink:#0b1a3a;--lamp:#5fa8ff}
+body.t-green .screen{--h1:#1f5a3c;--h2:#0d3322;--h3:#061a11;--panel:#04140c;--led:#ffffff;--glow1:#d8ffe8;--glow2:#2fd17c55;--hi:#e9fff2;--tagbg:#0f7a43;--tagink:#ffffff;--lamp:#3be08a}
+.screen{margin-top:20px;padding:clamp(10px,1.6vw,18px);border-radius:14px;background:linear-gradient(180deg,var(--h1),var(--h2) 40%,var(--h3));box-shadow:0 2px 0 #444 inset,0 20px 40px -18px #000c;position:relative}
 .screen::before,.screen::after{content:"";position:absolute;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#888,#222)}
 .screen::before{left:4px}.screen::after{right:4px}
-.head{display:flex;justify-content:space-between;align-items:center;gap:12px;font-family:"DotGothic16",monospace;color:var(--o);text-shadow:0 0 6px #ff7a0099;font-size:clamp(14px,1.8vw,18px);padding:0 6px 8px}
-.head .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#ff3b1a;box-shadow:0 0 8px #ff3b1a;margin-right:8px;animation:blink 1.4s steps(1) infinite}
+.head{display:flex;justify-content:space-between;align-items:center;gap:12px;font-family:"DotGothic16",monospace;color:var(--hi);text-shadow:0 0 6px var(--glow2);font-size:clamp(14px,1.8vw,18px);padding:0 6px 8px}
+.head .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--lamp);box-shadow:0 0 8px var(--lamp);margin-right:8px;animation:blink 1.4s steps(1) infinite}
 @keyframes blink{50%{opacity:.2}}
 .clock{font-variant-numeric:tabular-nums;letter-spacing:.08em}
-.bar{display:flex;height:clamp(64px,10vw,110px);background:#060606;border-radius:6px;overflow:hidden;position:relative;box-shadow:0 0 0 2px #000 inset}
-.track::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle,transparent 58%,#06060699 78%) 0 0/3px 3px;z-index:3}
-.bar::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle,#ff8a1a14 40%,transparent 60%) 0 0/4px 4px;z-index:0}
-.tag{flex:none;display:flex;align-items:center;padding:0 clamp(12px,2vw,22px);background:var(--o);color:#060606;font-family:"Zen Kaku Gothic New",sans-serif;font-weight:900;font-size:clamp(18px,2.8vw,32px);position:relative;z-index:2}
+.bar{display:flex;height:clamp(64px,10vw,110px);background:var(--panel);border-radius:6px;overflow:hidden;position:relative;box-shadow:0 0 0 2px #000 inset}
+.track::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle,transparent 58%,rgb(0 0 0/.55) 78%) 0 0/3px 3px;z-index:3}
+.bar::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle,color-mix(in srgb,var(--led) 8%,transparent) 40%,transparent 60%) 0 0/4px 4px;z-index:0}
+.tag{flex:none;display:flex;align-items:center;padding:0 clamp(12px,2vw,22px);background:var(--tagbg);color:var(--tagink);font-family:"Zen Kaku Gothic New",sans-serif;font-weight:900;font-size:clamp(18px,2.8vw,32px);position:relative;z-index:2}
 .track{flex:1;overflow:hidden;display:flex;align-items:center;position:relative;z-index:1}
 .run{display:flex;flex:none;white-space:nowrap;animation:roll var(--dur,30s) linear infinite;will-change:transform}
 .run.rev{animation-direction:reverse}
 .run.solo{animation:none}
 .run.stop{animation-play-state:paused}
 .screen:hover .run.hp{animation-play-state:paused}
-.run span{color:#ffb34d;font-family:"DotGothic16",monospace;font-size:clamp(28px,5.4vw,62px);padding:0 1.2em;-webkit-text-stroke:.6px #ffb34d;text-shadow:0 0 2px #ff9a2a,0 0 10px #ff6a0066}
+.run span{color:var(--led);font-family:"DotGothic16",monospace;font-size:clamp(28px,5.4vw,62px);padding:0 1.2em;-webkit-text-stroke:.6px var(--led);text-shadow:0 0 2px var(--glow1),0 0 10px var(--glow2)}
 .run span::before{content:"▶";margin-right:1.2em;font-size:.6em;vertical-align:.2em}
 .quick{margin-top:14px;display:grid;gap:8px}
 .quick label{font-size:14px;font-weight:700}
@@ -62,6 +65,7 @@ button,input,select{font:inherit;font-size:16px}
 .full{display:inline-flex;align-items:center;margin-top:12px;min-height:44px;padding:0 18px;border-radius:8px;border:0;background:var(--o);color:#141210;font-weight:700;cursor:pointer}
 .full.alt{background:transparent;color:var(--ink);border:1px solid var(--line)}
 body.board{background:#000}
+body.board.t-navy{background:#060e1f}body.board.t-green{background:#061a11}
 body.board .band:not(:first-of-type),body.board h1,body.board .note,body.board .quick{display:none}
 body.board .band{padding:0;max-width:none}
 body.board .screen{margin:0;border-radius:0;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;justify-content:center;padding:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
@@ -77,7 +81,7 @@ body.board.peek .exit{opacity:1}
 <section class="band">
   <h1>電光掲示板</h1>
   <p class="note" id="sync" style="margin-top:4px"></p>
-  <p class="note">「税のしるべ」2026年12月7日号の記事をもとにした見出しです。下の欄に打てば自分の文字も流せます。</p>
+  <p class="note">「税のしるべ」2026年12月14日号の記事をもとにした見出しです。下の欄に打てば自分の文字も流せます。</p>
   <div class="screen" id="screen">
     <div class="head"><span><span class="dot"></span>LAMTIP INFORMATION</span><span class="clock" id="clock">--:--</span></div>
     <div class="bar">
@@ -108,6 +112,7 @@ input[type=range]{width:100%;accent-color:var(--o);min-height:44px}
 <section class="band ctl">
   <div class="box"><label for="tag">左のラベル</label><input type="text" id="tag" value="税務NEWS"></div>
   <div class="box"><label for="speed">速さ：<span id="sv"></span></label><input type="range" id="speed" min="30" max="300" step="10" value="110"></div>
+  <div class="box"><label for="theme">色のモード</label><select id="theme"><option value="orange">黒とオレンジ</option><option value="navy">ネイビーと白</option><option value="green">ラムチップの緑と白</option></select></div>
   <div class="box"><label for="dir">流れる向き</label><select id="dir"><option value="l">右から左へ（ニュース風）</option><option value="r">左から右へ</option></select></div>
   <div class="box"><label>動き</label><div class="row"><button class="btn" id="play">一時停止</button><label class="chk"><input type="checkbox" id="hp" checked>マウスを乗せたら止める</label></div></div>
 </section>
@@ -129,9 +134,9 @@ input[type=range]{width:100%;accent-color:var(--o);min-height:44px}
 
 <script>
 {
-const SAMPLE=["自民税調が令和9年度改正の○×審議。非上場株式の評価見直しは白地から総合的に検討", "事業承継税制の特例（来年末期限）は、見直したうえで5年延長の方向", "結婚・子育て資金の一括贈与の非課税措置は廃止の方向", "賃上げ促進税制の中小企業向けは延長・拡充を検討。交際費の飲食費基準の引上げは見送り", "家事支援サービス・ベビーシッターの利用に税額控除を検討", "令和7事務年度の法人税調査：実地調査は4万9千件に減少、追徴税額は3714億円で過去最高を更新", "デジタルシームレス保存なら重加算税の加重を除外。令和9年1月以後に申告期限が来る国税から（届出が必要）", "税理士試験の見直し案：会計科目に1つ合格すれば税法科目も受験可能に", "国税庁が質疑応答事例を更新、9事例を追加", "財務省と国税庁のメールマガジン配信が終了", "寝屋川市の空き家流通促進税に総務省が同意、全国初の取組み", "裁決：早期退職の特別加算金は「短期退職手当等」に該当"];
+const SAMPLE=["自民税調、令和9年度改正は大詰め。非上場株式の評価見直しや賃上げ促進税制は今週も議論", "業務に係る雑所得：収入金額20万円超なら現金取引等の関係書類の保存を義務化する案", "令和7事務年度の所得税調査：追徴税額は7.5%増で過去最高、実地調査は13%減の約4万件", "所得税調査で予測AIを活用、高リスクと判定した法人は不正の発見割合が約5倍", "ミニマムタックスは令和9年分から強化：特別控除額は3億3000万円から1億6500万円へ、税率は22.5%から30%へ", "ミニマムタックスの対象者は約2000人の見込み（令和7年分の実際の適用者は744人）", "タックスアンサーNo.1373：不動産の貸付けが事業として行われているかの判断要素と具体例を掲載", "OECD税務長官会議がブラジルで開催、AIへの対応などを議論", "裁決：1年未満の技能実習を終えた後の国内就職が内定していた人は、内定後「居住者」に該当", "宮崎県都城市、令和7年度のふるさと納税受入額は約216億円で全国3位"];
 const KEY="led-v3";
-let st={items:SAMPLE.slice(),tag:"税務NEWS",speed:110,dir:"l",hp:true};
+let st={items:SAMPLE.slice(),tag:"税務NEWS",speed:110,dir:"l",hp:true,theme:"orange"};
 const SRC=SAMPLE.join("|");st.src=SRC;
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.items)){if(s.src!==SRC){delete s.items}Object.assign(st,s);st.src=SRC}}catch(e){}
 const $=id=>document.getElementById(id);
@@ -170,6 +175,9 @@ function renderList(){
     li.append(inp,x);list.appendChild(li);
   });
 }
+const THEMES={orange:1,navy:1,green:1};
+function applyTheme(){if(!THEMES[st.theme])st.theme="orange";document.body.classList.remove("t-orange","t-navy","t-green");document.body.classList.add("t-"+st.theme);$("theme").value=st.theme}
+applyTheme();$("theme").addEventListener("change",e=>{st.theme=e.target.value;save();applyTheme()});
 $("tag").value=st.tag;$("speed").value=st.speed;$("dir").value=st.dir;$("hp").checked=st.hp;
 $("tag").addEventListener("input",e=>{st.tag=e.target.value;save();renderRun()});
 $("speed").addEventListener("input",e=>{st.speed=+e.target.value;save();renderRun()});
@@ -204,6 +212,7 @@ async function pull(){
       st.items=d.items.map(String);
       if(d.tag)st.tag=String(d.tag);
       if(d.speed>=30&&d.speed<=300)st.speed=+d.speed;
+      if(d.theme){const m=String(d.theme);const t=/ネイビー|navy/i.test(m)?"navy":/緑|グリーン|ラムチップ|green/i.test(m)?"green":/オレンジ|orange/i.test(m)?"orange":"";if(t){st.theme=t;applyTheme()}}
       st.sheet=h;$("tag").value=st.tag;$("speed").value=st.speed;
       save();renderList();renderRun();
     }
