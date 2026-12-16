@@ -73,7 +73,8 @@ body.board .bar{height:min(42vh,46vw)}
 body.board .run span{font-size:min(30vh,32vw)}
 body.board .tag{font-size:min(8vh,4.5vw);padding:0 2vw}
 body.board .head{font-size:min(6vh,4vw);padding-bottom:2vh}
-.exit{display:none;position:fixed;right:10px;bottom:10px;z-index:9;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid #444;background:#000a;color:#bbb;font-size:14px}
+.exitbar{position:fixed;right:10px;bottom:max(10px,env(safe-area-inset-bottom));z-index:9;display:flex;gap:8px}
+.exit{display:none;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid #444;background:#000a;color:#bbb;font-size:14px}
 body.board .exit{display:block;opacity:0;transition:opacity .3s}
 body.board.peek .exit{opacity:1}
 @keyframes roll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
@@ -92,10 +93,10 @@ body.board.peek .exit{opacity:1}
   <form class="quick" id="quick">
     <label for="qt">流したい文字（改行で区切ると、何本も続けて流れます）</label>
     <textarea id="qt" rows="2" placeholder="例：本日は15時から全体ミーティングです"></textarea>
-    <div class="qrow"><button class="full go" type="submit">流す</button><button class="full alt" type="button" id="qadd">今の文言に追加</button><button class="full alt" type="button" id="voice" aria-pressed="false">読み上げる</button><button class="full alt" type="button" id="full">掲示板だけを表示</button></div>
+    <div class="qrow"><button class="full go" type="submit">流す</button><button class="full alt" type="button" id="qadd">今の文言に追加</button><button class="full alt" type="button" id="voice" aria-pressed="false">読み上げる</button><button class="full alt" type="button" id="full">掲示板だけを表示</button><button class="full alt" type="button" id="refresh">最新に更新</button></div>
   </form>
 </section>
-<button class="exit" id="exit">編集に戻る</button>
+<div class="exitbar"><button class="exit" id="refresh2">最新に更新</button><button class="exit" id="exit">編集に戻る</button></div>
 
 <style>
 .ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;padding-top:0}
@@ -221,6 +222,15 @@ async function pull(){
 }
 pull();setInterval(pull,300000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)pull()});
+// --- 最新に更新（キャッシュを飛ばして読み込み直す） ---
+async function hardRefresh(btn){
+  btn.textContent="更新中…";btn.disabled=true;
+  try{await Promise.all(["index.html","manifest.webmanifest","./"].map(u=>fetch(u,{cache:"reload"}).catch(()=>{})))}catch(e){}
+  try{if(window.caches){const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}}catch(e){}
+  location.replace(location.pathname+"?v="+Date.now()+(location.hash||""));
+}
+$("refresh").addEventListener("click",e=>hardRefresh(e.currentTarget));
+$("refresh2").addEventListener("click",e=>hardRefresh(e.currentTarget));
 // --- 読み上げ（1本ずつ流しながら声で読む） ---
 const synth=window.speechSynthesis;
 function pickVoice(){if(!synth)return;const v=synth.getVoices().filter(x=>/^ja/i.test(x.lang));jaVoice=v.find(x=>/Kyoko|O-ren|Google/.test(x.name))||v[0]||null}
